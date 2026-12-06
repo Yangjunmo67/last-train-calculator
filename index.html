@@ -1,74 +1,114 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b1020">
-<title>막차 타임 | 막차 계산기</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d19">
+<title>막차 루트 | 지하철 막차 경로 찾기</title>
 <style>
-:root{color-scheme:dark;--bg:#090d19;--panel:#121a2c;--line:#25324b;--text:#f2f5ff;--muted:#9ba8c4;--mint:#76f0cf;--violet:#a89bff}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#1a2850 0,transparent 45%),radial-gradient(ellipse at 95% 20%,#24204d 0,transparent 35%),var(--bg);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text);padding:28px 16px 40px}
-main{max-width:880px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:26px}.brand{font-weight:800;letter-spacing:-.04em;font-size:19px}.brand span{color:var(--mint)}.pill{border:1px solid #33405a;color:#c2cce1;border-radius:999px;padding:7px 12px;font-size:12px}
-.hero{margin:30px 0 22px}.eyebrow{color:var(--mint);font-size:12px;font-weight:800;letter-spacing:.15em;text-transform:uppercase}.hero h1{font-size:clamp(34px,7vw,58px);line-height:1.06;letter-spacing:-.06em;margin:12px 0}.hero p{color:var(--muted);line-height:1.7;margin:0;max-width:580px}
-.layout{display:grid;grid-template-columns:1.05fr .95fr;gap:16px}.card{background:linear-gradient(145deg,rgba(20,29,49,.96),rgba(13,19,34,.96));border:1px solid var(--line);border-radius:24px;padding:24px;box-shadow:0 20px 60px #0002}.card h2{font-size:17px;margin:0 0 20px;letter-spacing:-.02em}
-.field{margin:16px 0}.field label{display:block;font-size:13px;color:#c0cbe0;margin-bottom:8px}.field input{width:100%;border:1px solid #33415d;border-radius:12px;background:#0b1222;color:var(--text);font:inherit;padding:13px 14px;outline:none}.field input:focus{border-color:var(--mint);box-shadow:0 0 0 3px #76f0cf18}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hint{color:var(--muted);font-size:12px;line-height:1.6;margin:8px 0 0}
-button{border:0;border-radius:13px;background:linear-gradient(100deg,var(--mint),#a5f5d9);color:#071a19;font-weight:800;font-size:15px;padding:14px 18px;width:100%;cursor:pointer;margin-top:8px;transition:transform .15s,filter .15s}button:hover{filter:brightness(1.05);transform:translateY(-1px)}
-.result{display:flex;flex-direction:column;min-height:100%}.result .overline{font-size:12px;color:var(--muted)}.time{font-size:clamp(38px,7vw,56px);font-weight:850;letter-spacing:-.06em;color:var(--mint);margin:10px 0 4px;line-height:1.1}.result-sub{font-size:14px;color:#c3cee2}.divider{height:1px;background:var(--line);margin:22px 0}.stats{display:grid;gap:14px}.stat{display:flex;justify-content:space-between;gap:12px;font-size:14px}.stat span:first-child{color:var(--muted)}.stat strong{font-weight:700;text-align:right}.status{margin-top:auto;padding:14px;border-radius:14px;background:#17243a;color:#d4e5f4;font-size:13px;line-height:1.6}.status.good{background:#102c2a;color:#9bf3d6}.status.warn{background:#35251c;color:#ffd1a0}
-.footer{color:#7886a4;font-size:12px;text-align:center;line-height:1.7;margin:22px 0 0}
-@media(max-width:700px){body{padding:20px 13px 30px}.layout{grid-template-columns:1fr}.card{padding:20px}.hero{margin:22px 0}.result{min-height:350px}}
+:root{color-scheme:dark;--bg:#080d19;--panel:#111a2b;--panel2:#0c1423;--line:#283650;--txt:#f3f6ff;--muted:#9baac4;--mint:#75f0d0;--purple:#aa9cff;--orange:#ffca8a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0,#1b2d50 0,transparent 43%),radial-gradient(ellipse at 95% 15%,#25204b 0,transparent 35%),var(--bg);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--txt);padding:26px 15px 48px}
+main{max-width:970px;margin:auto}.nav{display:flex;align-items:center;justify-content:space-between;gap:12px}.logo{font-weight:900;letter-spacing:-.05em;font-size:20px}.logo b{color:var(--mint)}.chip{font-size:11px;color:#c4d0e5;border:1px solid #34425c;border-radius:999px;padding:8px 12px;letter-spacing:.08em}
+.hero{margin:48px 0 25px}.kicker{font-size:12px;color:var(--mint);font-weight:800;letter-spacing:.15em}.hero h1{font-size:clamp(36px,7vw,64px);line-height:1.02;letter-spacing:-.065em;margin:13px 0 16px}.hero p{color:var(--muted);line-height:1.75;max-width:640px;margin:0}
+.grid{display:grid;grid-template-columns:1fr .92fr;gap:17px;align-items:stretch}.card{background:linear-gradient(145deg,rgba(18,27,45,.97),rgba(12,18,31,.97));border:1px solid var(--line);border-radius:24px;padding:24px;box-shadow:0 24px 70px #0002}.card h2{font-size:17px;margin:0 0 20px}.field{margin:14px 0;position:relative}.field label{display:block;color:#c3cee2;font-size:12px;margin-bottom:8px}.field input,.field select{width:100%;padding:13px 14px;background:#091120;color:var(--txt);border:1px solid #33425e;border-radius:12px;font:inherit;outline:none}.field input:focus,.field select:focus{border-color:var(--mint);box-shadow:0 0 0 3px #75f0d018}.stations{display:grid;grid-template-columns:1fr 38px 1fr;align-items:center;gap:8px}.swap{border:1px solid #34415a;border-radius:11px;background:#172239;color:var(--mint);font-size:20px;height:42px;cursor:pointer}.suggest{position:absolute;z-index:5;top:100%;left:0;right:0;background:#111c30;border:1px solid #35435e;border-radius:12px;overflow:hidden;box-shadow:0 14px 30px #0005}.suggest button{display:block;width:100%;text-align:left;background:transparent;color:#eaf0ff;padding:12px 14px;border:0;border-radius:0;margin:0;font-weight:500}.suggest button:hover{background:#22324e}.suggest small{color:var(--muted);margin-left:7px}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.btn{width:100%;border:0;border-radius:13px;background:linear-gradient(100deg,var(--mint),#b2f6db);color:#071a18;font-weight:900;font-size:15px;padding:15px;cursor:pointer;margin-top:8px}.btn:disabled{opacity:.6;cursor:wait}.note{font-size:12px;line-height:1.65;color:var(--muted);margin:12px 0 0}.keybox{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}.keybox summary{font-size:13px;color:#c5d1e5;cursor:pointer}.keybox .field{margin-bottom:8px}.keybox a{color:var(--mint)}.result{min-height:100%;display:flex;flex-direction:column}.resultHead{display:flex;justify-content:space-between;align-items:center;gap:8px}.resultHead h2{margin:0}.statusTag{font-size:11px;border-radius:999px;background:#18253a;color:#b8c9e2;padding:7px 10px}.bigtime{font-size:clamp(39px,7vw,58px);font-weight:900;letter-spacing:-.06em;color:var(--mint);margin:26px 0 4px;line-height:1}.timecaption{font-size:13px;color:var(--muted)}.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0}.metric{background:#0a1322;border:1px solid #202d44;border-radius:14px;padding:13px}.metric span{display:block;color:var(--muted);font-size:11px;margin-bottom:7px}.metric strong{font-size:18px}.timeline{margin:12px 0 18px;border-left:2px solid #2e415d;padding-left:16px}.step{position:relative;padding:0 0 16px}.step:before{content:"";position:absolute;left:-22px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px #75f0d018}.step strong{display:block;font-size:13px}.step small{display:block;color:var(--muted);font-size:12px;line-height:1.5;margin-top:4px}.message{margin-top:auto;padding:13px 14px;border-radius:13px;background:#17243a;color:#d2dfef;font-size:12px;line-height:1.65}.message.error{background:#35241d;color:#ffd0a0}.message.ok{background:#102d2a;color:#a3f3d8}.empty{color:var(--muted);font-size:13px;line-height:1.7;margin:24px 0}.foot{font-size:11px;line-height:1.8;color:#7888a5;text-align:center;margin-top:22px}.foot a{color:#9ab6d8}.loading{display:inline-block;width:14px;height:14px;border:2px solid #0c4b40;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;margin-right:8px}@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:740px){body{padding:18px 12px 35px}.hero{margin:32px 0 22px}.grid{grid-template-columns:1fr}.card{padding:19px}.result{min-height:430px}.stations{grid-template-columns:1fr 34px 1fr}.row{gap:8px}}
 </style>
 </head>
 <body>
 <main>
-<header class="top"><div class="brand">막차 <span>타임</span></div><div class="pill">LAST TRAIN PLANNER</div></header>
-<section class="hero"><div class="eyebrow">Late night, planned</div><h1>막차 놓치지 않게,<br>출발 시간을 계산해요.</h1><p>막차 시각과 역까지 걸리는 시간, 여유 시간을 입력하면 집에서 출발해야 할 마감 시각을 계산합니다.</p></section>
-<section class="layout">
+<header class="nav"><div class="logo">막차 <b>루트</b></div><div class="chip">LAST TRAIN ROUTE FINDER</div></header>
+<section class="hero"><div class="kicker">TAKE THE LAST TRAIN</div><h1>환승까지 계산해서<br>막차를 찾아요.</h1><p>출발역과 도착역을 입력하면 시간표 기준 막차 경로를 찾아, 출발역에서 타야 할 시간과 환승 정보를 보여줍니다.</p></section>
+<section class="grid">
 <div class="card">
-<h2>계산 조건</h2>
-<div class="field"><label for="train">막차 출발 시각</label><input id="train" type="time" value="23:48" required></div>
-<div class="row">
-<div class="field"><label for="walk">역까지 이동 (분)</label><input id="walk" type="number" min="0" max="600" value="15"></div>
-<div class="field"><label for="buffer">여유 시간 (분)</label><input id="buffer" type="number" min="0" max="180" value="10"></div>
+<h2>어디에서 어디까지 가나요?</h2>
+<div class="stations">
+<div class="field"><label for="from">출발역</label><input id="from" autocomplete="off" placeholder="예: 한대앞" aria-label="출발역"><div id="fromList" class="suggest" hidden></div></div>
+<button class="swap" id="swap" aria-label="출발역과 도착역 바꾸기" title="역 바꾸기">⇄</button>
+<div class="field"><label for="to">도착역</label><input id="to" autocomplete="off" placeholder="예: 용문" aria-label="도착역"><div id="toList" class="suggest" hidden></div></div>
 </div>
-<div class="field"><label for="now">현재 날짜와 시각</label><input id="now" type="datetime-local"></div>
-<p class="hint">여유 시간에는 역 입구 찾기, 개찰구 통과, 승강장 이동 등을 포함해 주세요.</p>
-<button id="calc">막차 출발 시간 계산</button>
+<div class="row">
+<div class="field"><label for="day">요일</label><select id="day"><option value="1">평일</option><option value="2">토요일</option><option value="3">일요일·공휴일</option></select></div>
+<div class="field"><label for="startTime">탐색 기준</label><select id="startTime"><option value="now">오늘 막차</option><option value="tomorrow">다음 운행일 막차</option></select></div>
+</div>
+<button class="btn" id="search">막차 경로 찾기</button>
+<p class="note">역 이름을 입력한 뒤 목록에서 해당 역과 호선을 선택하세요. 같은 이름의 역은 노선명으로 구분됩니다.</p>
+<details class="keybox" open>
+<summary>처음 한 번: 길찾기 API 연결</summary>
+<div class="field"><label for="apiKey">ODsay API 키</label><input id="apiKey" type="password" placeholder="발급받은 API Key 입력"></div>
+<p class="note">API 키는 이 페이지에서 직접 입력하며 저장하거나 GitHub에 올리지 않습니다. 키가 있어야 실제 시간표를 조회할 수 있습니다. <a href="https://lab.odsay.com/" target="_blank" rel="noopener">ODsay에서 API 키 발급</a></p>
+</details>
 </div>
 <div class="card result" aria-live="polite">
-<div class="overline">집에서 출발해야 할 마감 시각</div><div class="time" id="deadline">22:--</div><div class="result-sub" id="dateLine">입력 조건에 따라 계산됩니다</div>
-<div class="divider"></div>
-<div class="stats">
-<div class="stat"><span>역 도착 목표</span><strong id="station">--:--</strong></div>
-<div class="stat"><span>이동 + 여유 시간</span><strong id="total">--분</strong></div>
-<div class="stat"><span>막차까지 남은 시간</span><strong id="remain">--</strong></div>
-</div>
-<div class="status" id="status">조건을 입력하고 계산 버튼을 눌러주세요.</div>
+<div class="resultHead"><h2>막차 경로 결과</h2><span class="statusTag" id="tag">대기 중</span></div>
+<div id="resultArea"><div class="empty">출발역과 도착역을 선택하고<br>「막차 경로 찾기」를 눌러주세요.<br><br>한대앞 → 용문처럼 환승이 있는 경로도 시간표를 기준으로 확인합니다.</div></div>
+<div class="message" id="message">정확한 시간표를 조회하려면 ODsay API 키가 필요합니다.</div>
 </div>
 </section>
-<p class="footer">이 계산은 입력한 막차 시각을 기준으로 한 시간 계획용입니다.<br>실제 운행 시간과 환승 가능 여부는 교통기관의 공식 시간표에서 확인하세요.</p>
+<p class="foot">경로·시간표 데이터: <a href="https://lab.odsay.com/" target="_blank" rel="noopener">ODsay 대중교통 API</a><br>막차 운행 및 환승은 운행 변경에 따라 달라질 수 있으니 출발 전 운영기관 안내도 확인하세요.</p>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-function localInputValue(d){const pad=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())}
-function formatTime(d){return d.toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit",hour12:false})}
-function calculate(){
- const train=$("train").value,walk=Number($("walk").value),buffer=Number($("buffer").value),nowValue=$("now").value;
- if(!train||!nowValue||!Number.isFinite(walk)||!Number.isFinite(buffer)||walk<0||buffer<0){$("status").className="status warn";$("status").textContent="시각과 이동·여유 시간을 올바르게 입력해 주세요.";return}
- const now=new Date(nowValue);const [h,m]=train.split(":").map(Number);
- let last=new Date(now);last.setHours(h,m,0,0);
- if(last<=now)last.setDate(last.getDate()+1);
- const margin=walk+buffer,station=new Date(last.getTime()-buffer*60000),deadline=new Date(last.getTime()-margin*60000);
- $("deadline").textContent=formatTime(deadline);$("station").textContent=formatTime(station);$("total").textContent=margin+"분";
- $("dateLine").textContent=deadline.toLocaleDateString("ko-KR",{month:"long",day:"numeric",weekday:"short"})+" 출발 기준";
- const diff=last-now,mins=Math.max(0,Math.floor(diff/60000)),hours=Math.floor(mins/60),remain=mins%60;
- $("remain").textContent=hours>0?hours+"시간 "+remain+"분":remain+"분";
- const until=deadline-now;
- if(until<=0){$("status").className="status warn";$("status").textContent="계산된 출발 마감 시각이 지났어요. 다음 막차 또는 다른 이동 방법을 확인하세요."}
- else if(until<30*60000){$("status").className="status warn";$("status").textContent="출발 마감까지 "+Math.floor(until/60000)+"분 남았어요. 지금 이동을 시작하고 실제 운행 정보를 확인하세요."}
- else{$("status").className="status good";$("status").textContent="출발 마감까지 시간이 있습니다. 교통 상황과 역까지의 실제 이동 시간을 고려해 주세요."}
+let selected={from:null,to:null},searchSeq={from:0,to:0};
+const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const stationName=s=>s.stationNameKor||s.stationName||"역";
+const laneName=s=>s.laneNameKor||s.laneName||"노선";
+function showMessage(text,type=""){const el=$("message");el.className="message "+type;el.textContent=text}
+function setBusy(b){$("search").disabled=b;$("search").innerHTML=b?'<span class="loading"></span>시간표 확인 중…':'막차 경로 찾기';$("tag").textContent=b?"조회 중":"대기 중"}
+async function api(path,params,key){const url=new URL("https://api.odsay.com/v1/api/"+path);Object.entries({...params,apiKey:key,output:"json",lang:0}).forEach(([k,v])=>url.searchParams.set(k,v));const response=await fetch(url.toString());if(!response.ok)throw new Error("API 서버 응답 오류 ("+response.status+")");const data=await response.json();if(data.error)throw new Error(data.error[0]?.message||"API 요청에 실패했습니다.");return data}
+function listify(v){if(!v)return[];return Array.isArray(v)?v:[v]}
+async function searchStation(side){
+ const input=$(side),list=$(side+"List"),query=input.value.trim(),seq=++searchSeq[side];
+ selected[side]=null;
+ if(query.length<2){list.hidden=true;return}
+ const key=$("apiKey").value.trim();if(!key){list.innerHTML='<button type="button">API 키를 먼저 입력해 주세요.</button>';list.hidden=false;return}
+ try{
+  const data=await api("searchStation",{stationName:query,stationClass:2,CID:1000,displayCnt:12,startNO:1},key);
+  if(seq!==searchSeq[side])return;
+  const raw=data.result?.station||data.result?.stations||[];
+  const stations=listify(raw).filter(s=>s.stationID);
+  if(!stations.length){list.innerHTML='<button type="button">검색 결과가 없습니다. 역 이름을 확인해 주세요.</button>';list.hidden=false;return}
+  list.innerHTML="";
+  stations.forEach(s=>{const b=document.createElement("button");b.type="button";b.innerHTML=safe(stationName(s))+' <small>'+safe(laneName(s))+'</small>';b.addEventListener("click",()=>{selected[side]=s;input.value=stationName(s)+" · "+laneName(s);list.hidden=true});list.appendChild(b)});
+  list.hidden=false;
+ }catch(e){if(seq===searchSeq[side]){list.innerHTML='<button type="button">'+safe(e.message)+'</button>';list.hidden=false}}
 }
-$("now").value=localInputValue(new Date());$("calc").addEventListener("click",calculate);calculate();
+let debounce={};
+["from","to"].forEach(side=>{$(side).addEventListener("input",()=>{clearTimeout(debounce[side]);debounce[side]=setTimeout(()=>searchStation(side),280)});$(side).addEventListener("focus",()=>{if($(side).value.trim().length>=2&&!selected[side])searchStation(side)})});
+document.addEventListener("click",e=>{["from","to"].forEach(side=>{if(!$(side+"List").contains(e.target)&&e.target!==$(side))$(side+"List").hidden=true})});
+$("swap").addEventListener("click",()=>{const a=$("from").value,b=$("to").value;$("from").value=b;$("to").value=a;const s=selected.from;selected.from=selected.to;selected.to=s});
+function timeText(t){if(!t)return"--:--";return String(t).slice(0,5)}
+function renderPath(path,origin,destination){
+ const info=path.info||{},sub=listify(path.subPath?.subPath||path.subPath);
+ const dep=timeText(info.departureTime),arr=timeText(info.arrivalTime);
+ $("tag").textContent="막차 경로 확인";
+ let html='<div class="bigtime">'+safe(dep)+'</div><div class="timecaption">'+safe(origin)+'에서 출발해야 할 열차 시간</div>';
+ html+='<div class="summary"><div class="metric"><span>도착 예정</span><strong>'+safe(arr)+'</strong></div><div class="metric"><span>환승 횟수</span><strong>'+Number(info.transferCount||0)+'회</strong></div><div class="metric"><span>총 소요시간</span><strong>'+Number(info.totalTime||0)+'분</strong></div><div class="metric"><span>요금(교통카드)</span><strong>'+Number(info.cardFare||0).toLocaleString()+'원</strong></div></div>';
+ html+='<div class="timeline">';
+ sub.forEach(s=>{const type=Number(s.movingType),title=type===2?"환승":type===3?"경유":(s.laneNameKor||s.laneName||"지하철");const start=s.startNameKor||s.startName||"",end=s.endNameKor||s.endName||"";let detail="";
+ if(type===2){detail=(s.startNameKor||s.startName||"")+"에서 "+(s.laneNameKor||s.laneName||"")+" 환승 · "+(s.sectionTime||0)+"분"}
+ else{detail=start+" → "+end+" · "+timeText(s.departureTime)+" 출발 / "+timeText(s.arrivalTime)+" 도착";if(s.wayNameKor||s.wayName)detail+=" · "+(s.wayNameKor||s.wayName)+" 방면";if(s.isExpressLane==="Y")detail+=" · 급행"}
+ html+='<div class="step"><strong>'+safe(title)+'</strong><small>'+safe(detail)+'</small></div>'});
+ html+='</div>';
+ $("resultArea").innerHTML=html;
+ showMessage("시간표 기반 막차 경로를 찾았습니다. 환승역에서 실제 환승 동선과 승강장 이동 시간을 고려해 주세요.","ok");
+}
+$("search").addEventListener("click",async()=>{
+ const key=$("apiKey").value.trim(),from=selected.from,to=selected.to;
+ if(!key){showMessage("ODsay API 키를 입력해 주세요.");$("apiKey").focus();return}
+ if(!from||!to){showMessage("출발역과 도착역을 각각 검색한 뒤 목록에서 선택해 주세요.");return}
+ if(String(from.stationID)===String(to.stationID)){showMessage("출발역과 도착역을 서로 다르게 선택해 주세요.");return}
+ setBusy(true);showMessage("선택한 요일의 시간표를 확인하고 있습니다.");
+ try{
+  const day=$("day").value;
+  const data=await api("subwayPathSchedule",{SID:from.stationID,EID:to.stationID,MODE:4,DAY:day},key);
+  const result=data.result;
+  const paths=listify(result?.path);
+  if(!paths.length){$("tag").textContent="경로 없음";$("resultArea").innerHTML='<div class="empty">선택한 요일에 연결되는 막차 경로를 찾지 못했습니다.</div>';showMessage(result?.notificationMessage||"운행 요일을 바꾸거나 역 선택을 확인해 주세요.","error");return}
+  const best=paths.find(p=>p.pathType===1)||paths[0];
+  renderPath(best,stationName(from),stationName(to));
+ }catch(e){$("tag").textContent="조회 실패";$("resultArea").innerHTML='<div class="empty">막차 정보를 가져오지 못했습니다.</div>';showMessage(e.message+" API 키 권한과 이용량, 인터넷 연결을 확인해 주세요.","error")}
+ finally{setBusy(false)}
+});
 </script>
 </body>
 </html>
