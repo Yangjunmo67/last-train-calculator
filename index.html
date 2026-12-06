@@ -45,7 +45,8 @@ main{max-width:970px;margin:auto}.nav{display:flex;align-items:center;justify-co
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let selected={from:null,to:null},searchSeq={from:0,to:0};\nconst todayDay=new Date().getDay();$("day").value=todayDay===6?"2":todayDay===0?"3":"1";
+let selected={from:null,to:null},searchSeq={from:0,to:0};
+const todayDay=new Date().getDay();$("day").value=todayDay===6?"2":todayDay===0?"3":"1";
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const stationName=s=>s.stationNameKor||s.stationName||"역";
 const laneName=s=>s.laneNameKor||s.laneName||"노선";
