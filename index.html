@@ -26,7 +26,7 @@ main{max-width:970px;margin:auto}.nav{display:flex;align-items:center;justify-co
 <button class="swap" id="swap" aria-label="출발역과 도착역 바꾸기" title="역 바꾸기">⇄</button>
 <div class="field"><label for="to">도착역</label><input id="to" autocomplete="off" placeholder="예: 용문" aria-label="도착역"><div id="toList" class="suggest" hidden></div></div>
 </div>
-<div class="field"><label for="day">운행 요일</label><select id="day"><option value="1">평일</option><option value="2">토요일</option><option value="3">일요일·공휴일</option></select><p class="note">오늘 요일을 기본 선택합니다. 공휴일이나 임시 운행은 운영기관 공지를 확인하세요.</p></div>
+<div class="row"><div class="field"><label for="day">운행 요일</label><select id="day"><option value="1">평일</option><option value="2">토요일</option><option value="3">일요일·공휴일</option></select></div><div class="field"><label for="routeOption">경로 기준</label><select id="routeOption"><option value="2">최소 환승</option><option value="1">최단 거리</option></select></div></div><p class="note">오늘 요일을 기본 선택합니다. 공휴일·임시 운행 및 환승 동선은 운영기관 안내를 확인하세요.</p>
 <button class="btn" id="search">막차 경로 찾기</button>
 <p class="note">역 이름을 입력한 뒤 목록에서 해당 역과 호선을 선택하세요. 같은 이름의 역은 노선명으로 구분됩니다.</p>
 <details class="keybox" open>
@@ -43,68 +43,112 @@ main{max-width:970px;margin:auto}.nav{display:flex;align-items:center;justify-co
 </section>
 <p class="foot">경로·시간표 데이터: <a href="https://lab.odsay.com/" target="_blank" rel="noopener">ODsay 대중교통 API</a><br>막차 운행 및 환승은 운행 변경에 따라 달라질 수 있으니 출발 전 운영기관 안내도 확인하세요.</p>
 </main>
-<script>
-const $=id=>document.getElementById(id);
-let selected={from:null,to:null},searchSeq={from:0,to:0};
+<script>const $=id=>document.getElementById(id);
+let selected={from:null,to:null},searchSeq={from:0,to:0},debounce={};
 const todayDay=new Date().getDay();$("day").value=todayDay===6?"2":todayDay===0?"3":"1";
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const stationName=s=>s.stationNameKor||s.stationName||"역";
 const laneName=s=>s.laneNameKor||s.laneName||"노선";
 function showMessage(text,type=""){const el=$("message");el.className="message "+type;el.textContent=text}
 function setBusy(b){$("search").disabled=b;$("search").innerHTML=b?'<span class="loading"></span>시간표 확인 중…':'막차 경로 찾기';$("tag").textContent=b?"조회 중":"대기 중"}
-async function api(path,params,key){const url=new URL("https://api.odsay.com/v1/api/"+path);Object.entries({...params,apiKey:key,output:"json",lang:0}).forEach(([k,v])=>url.searchParams.set(k,v));const response=await fetch(url.toString());if(!response.ok)throw new Error("API 서버 응답 오류 ("+response.status+")");const data=await response.json();if(data.error)throw new Error(data.error[0]?.message||"API 요청에 실패했습니다.");return data}
+async function api(path,params,key){
+ const url=new URL("https://api.odsay.com/v1/api/"+path);
+ Object.entries({...params,apiKey:key,output:"json",lang:0}).forEach(([k,v])=>{if(v!==undefined&&v!==null)url.searchParams.set(k,v)});
+ const response=await fetch(url.toString());if(!response.ok)throw new Error("API 서버 응답 오류 ("+response.status+")");
+ const data=await response.json();if(data.error){const err=data.error;throw new Error(Array.isArray(err)?(err[0]?.message||"API 요청 오류"):err.message||"API 요청 오류")}return data
+}
 function listify(v){if(!v)return[];return Array.isArray(v)?v:[v]}
+function detailBox(side){let el=$(side+"StationInfo");if(!el){el=document.createElement("div");el.id=side+"StationInfo";el.className="note";$(side).parentElement.appendChild(el)}return el}
+async function loadStationInfo(side,station){
+ const el=detailBox(side);el.textContent="역 상세정보 확인 중…";
+ try{
+  const data=await api("subwayStationInfo",{stationID:station.stationID},$("apiKey").value.trim());
+  const r=data.result||{},trans=listify(r.exOBJ?.station||r.exOBJ?.stations);
+  el.textContent=(r.laneNameKor||r.laneName||laneName(station))+" · "+(r.laneCityKor||r.laneCity||"")+" · "+(trans.length?"환승 연결역 "+trans.map(x=>x.stationNameKor||x.stationName).filter(Boolean).join(", "):"역 상세정보 확인");
+ }catch(e){el.textContent="역 상세정보는 조회하지 못했습니다."}
+}
 async function searchStation(side){
- const input=$(side),list=$(side+"List"),query=input.value.trim(),seq=++searchSeq[side];
- selected[side]=null;
+ const input=$(side),list=$(side+"List"),query=input.value.trim(),seq=++searchSeq[side];selected[side]=null;
+ const info=$(side+"StationInfo");if(info)info.textContent="";
  if(query.length<2){list.hidden=true;return}
  const key=$("apiKey").value.trim();if(!key){list.innerHTML='<button type="button">API 키를 먼저 입력해 주세요.</button>';list.hidden=false;return}
  try{
-  const data=await api("searchStation",{stationName:query,stationClass:2,CID:1000,displayCnt:12,startNO:1},key);
+  const data=await api("searchStation",{stationName:query,stationClass:2,CID:1000,displayCnt:15,startNO:1},key);
   if(seq!==searchSeq[side])return;
-  const raw=data.result?.station||data.result?.stations||[];
-  const stations=listify(raw).filter(s=>s.stationID);
+  const stations=listify(data.result?.station||data.result?.stations).filter(s=>s.stationID);
   if(!stations.length){list.innerHTML='<button type="button">검색 결과가 없습니다. 역 이름을 확인해 주세요.</button>';list.hidden=false;return}
   list.innerHTML="";
-  stations.forEach(s=>{const b=document.createElement("button");b.type="button";b.innerHTML=safe(stationName(s))+' <small>'+safe(laneName(s))+'</small>';b.addEventListener("click",()=>{selected[side]=s;input.value=stationName(s)+" · "+laneName(s);list.hidden=true});list.appendChild(b)});
+  stations.forEach(s=>{const b=document.createElement("button");b.type="button";b.innerHTML=safe(stationName(s))+' <small>'+safe(laneName(s))+'</small>';b.addEventListener("click",()=>{selected[side]=s;input.value=stationName(s)+" · "+laneName(s);list.hidden=true;loadStationInfo(side,s)});list.appendChild(b)});
   list.hidden=false;
  }catch(e){if(seq===searchSeq[side]){list.innerHTML='<button type="button">'+safe(e.message)+'</button>';list.hidden=false}}
 }
-let debounce={};
 ["from","to"].forEach(side=>{$(side).addEventListener("input",()=>{clearTimeout(debounce[side]);debounce[side]=setTimeout(()=>searchStation(side),280)});$(side).addEventListener("focus",()=>{if($(side).value.trim().length>=2&&!selected[side])searchStation(side)})});
 document.addEventListener("click",e=>{["from","to"].forEach(side=>{if(!$(side+"List").contains(e.target)&&e.target!==$(side))$(side+"List").hidden=true})});
-$("swap").addEventListener("click",()=>{const a=$("from").value,b=$("to").value;$("from").value=b;$("to").value=a;const s=selected.from;selected.from=selected.to;selected.to=s});
+$("swap").addEventListener("click",()=>{const a=$("from").value,b=$("to").value;$("from").value=b;$("to").value=a;const s=selected.from;selected.from=selected.to;selected.to=s;["from","to"].forEach(side=>{const x=$(side+"StationInfo");if(x)x.textContent="";if(selected[side])loadStationInfo(side,selected[side])})});
 function timeText(t){if(!t)return"--:--";return String(t).slice(0,5)}
-function renderPath(path,origin,destination){
- const info=path.info||{},sub=listify(path.subPath?.subPath||path.subPath);
- const dep=timeText(info.departureTime),arr=timeText(info.arrivalTime);
+function renderPath(path,origin){
+ const info=path.info||{},sub=listify(path.subPath?.subPath||path.subPath),dep=timeText(info.departureTime),arr=timeText(info.arrivalTime);
  $("tag").textContent="막차 경로 확인";
  let html='<div class="bigtime">'+safe(dep)+'</div><div class="timecaption">'+safe(origin)+'에서 출발해야 할 열차 시간</div>';
  html+='<div class="summary"><div class="metric"><span>도착 예정</span><strong>'+safe(arr)+'</strong></div><div class="metric"><span>환승 횟수</span><strong>'+Number(info.transferCount||0)+'회</strong></div><div class="metric"><span>총 소요시간</span><strong>'+Number(info.totalTime||0)+'분</strong></div><div class="metric"><span>요금(교통카드)</span><strong>'+Number(info.cardFare||0).toLocaleString()+'원</strong></div></div>';
  html+='<div class="timeline">';
- sub.forEach(s=>{const type=Number(s.movingType),title=type===2?"환승":type===3?"경유":(s.laneNameKor||s.laneName||"지하철");const start=s.startNameKor||s.startName||"",end=s.endNameKor||s.endName||"";let detail="";
+ sub.forEach(s=>{const type=Number(s.movingType),title=type===2?"환승":type===3?"경유":(s.laneNameKor||s.laneName||"지하철"),start=s.startNameKor||s.startName||"",end=s.endNameKor||s.endName||"";let detail="";
  if(type===2){detail=(s.startNameKor||s.startName||"")+"에서 "+(s.laneNameKor||s.laneName||"")+" 환승 · "+(s.sectionTime||0)+"분"}
  else{detail=start+" → "+end+" · "+timeText(s.departureTime)+" 출발 / "+timeText(s.arrivalTime)+" 도착";if(s.wayNameKor||s.wayName)detail+=" · "+(s.wayNameKor||s.wayName)+" 방면";if(s.isExpressLane==="Y")detail+=" · 급행"}
  html+='<div class="step"><strong>'+safe(title)+'</strong><small>'+safe(detail)+'</small></div>'});
- html+='</div>';
- $("resultArea").innerHTML=html;
- showMessage("시간표 기반 막차 경로를 찾았습니다. 환승역에서 실제 환승 동선과 승강장 이동 시간을 고려해 주세요.","ok");
+ html+='</div>';$("resultArea").innerHTML=html;
+}
+function timetableSummary(data,day){
+ const r=data.result||{},schedule=day==="1"?r.weekdaySchedule:day==="2"?r.saturdaySchedule:r.holidaySchedule;
+ if(!schedule)return "출발역 시간표 상세를 받지 못했습니다.";
+ const labels=[["up","상행"],["down","하행"]];let out=[];
+ labels.forEach(([key,label])=>{
+  const trains=listify(schedule[key]).filter(t=>t&&t.departureTime);
+  if(!trains.length)return;
+  let last=trains.filter(t=>Number(t.firstLastFlag)===2||Number(t.firstLastFlag)===3);
+  if(!last.length)last=[trains.reduce((a,b)=>toMinutes(a.departureTime)>toMinutes(b.departureTime)?a:b)];
+  const times=[...new Set(last.map(t=>timeText(t.departureTime)))].sort((a,b)=>toMinutes(a)-toMinutes(b));
+  out.push(label+" 막차 "+times.join(", "));
+ });
+ return out.length?out.join(" · "):"시간표는 조회했지만 방향별 막차 표시를 확인할 수 없습니다."
+}
+function toMinutes(t){const a=String(t||"0:0").split(":").map(Number);return (a[0]||0)*60+(a[1]||0)}
+function standardPathSummary(data){
+ const paths=listify(data.result?.path);if(!paths.length)return "";
+ return paths.slice(0,3).map((p,i)=>{const inf=p.info||{};return (i+1)+"번 일반 경로 · "+(inf.totalTime||"--")+"분 · 환승 "+(inf.transitCount??inf.transferCount??"--")+"회"}).join("\n")
 }
 $("search").addEventListener("click",async()=>{
  const key=$("apiKey").value.trim(),from=selected.from,to=selected.to;
  if(!key){showMessage("ODsay API 키를 입력해 주세요.");$("apiKey").focus();return}
  if(!from||!to){showMessage("출발역과 도착역을 각각 검색한 뒤 목록에서 선택해 주세요.");return}
  if(String(from.stationID)===String(to.stationID)){showMessage("출발역과 도착역을 서로 다르게 선택해 주세요.");return}
- setBusy(true);showMessage("선택한 요일의 시간표를 확인하고 있습니다.");
+ setBusy(true);showMessage("막차 경로와 역별 시간표를 함께 확인하고 있습니다.");
+ const day=$("day").value;
+ const jobs=await Promise.allSettled([
+  api("subwayPathSchedule",{SID:from.stationID,EID:to.stationID,MODE:4,DAY:day},key),
+  api("subwayPath",{CID:1000,SID:from.stationID,EID:to.stationID,Sopt:$("routeOption").value},key),
+  api("searchSubwaySchedule",{stationID:from.stationID,showExpressTime:1,sepExpressTime:1},key),
+  api("subwayStationInfo",{stationID:from.stationID},key),
+  api("subwayStationInfo",{stationID:to.stationID},key)
+ ]);
  try{
-  const day=$("day").value;
-  const data=await api("subwayPathSchedule",{SID:from.stationID,EID:to.stationID,MODE:4,DAY:day},key);
-  const result=data.result;
-  const paths=listify(result?.path);
-  if(!paths.length){$("tag").textContent="경로 없음";$("resultArea").innerHTML='<div class="empty">선택한 요일에 연결되는 막차 경로를 찾지 못했습니다.</div>';showMessage(result?.notificationMessage||"운행 요일을 바꾸거나 역 선택을 확인해 주세요.","error");return}
-  const best=paths.find(p=>p.pathType===1)||paths[0];
-  renderPath(best,stationName(from),stationName(to));
- }catch(e){$("tag").textContent="조회 실패";$("resultArea").innerHTML='<div class="empty">막차 정보를 가져오지 못했습니다.</div>';showMessage(e.message+" API 키 권한과 이용량, 인터넷 연결을 확인해 주세요.","error")}
+  const scheduled=jobs[0].status==="fulfilled"?jobs[0].value:null;
+  const standard=jobs[1].status==="fulfilled"?jobs[1].value:null;
+  const timetable=jobs[2].status==="fulfilled"?jobs[2].value:null;
+  const startInfo=jobs[3].status==="fulfilled"?jobs[3].value.result:null;
+  const endInfo=jobs[4].status==="fulfilled"?jobs[4].value.result:null;
+  const paths=listify(scheduled?.result?.path);
+  if(paths.length){const best=paths.find(p=>p.pathType===1)||paths[0];renderPath(best,stationName(from))}
+  else{$("tag").textContent="막차 경로 없음";$("resultArea").innerHTML='<div class="empty">선택한 요일에 목적지까지 연결되는 막차 경로를 찾지 못했습니다.</div>'}
+  let extra='<div class="message" style="margin:12px 0"><b>출발역 시간표</b><br>'+safe(timetable?timetableSummary(timetable,day):"시간표 API 조회 실패")+'</div>';
+  if(startInfo||endInfo){extra+='<div class="message" style="margin:10px 0"><b>역 정보</b><br>'+safe((startInfo?stationName(startInfo)+" · "+(startInfo.laneNameKor||startInfo.laneName||""):"출발역 정보 없음")+" → "+(endInfo?stationName(endInfo)+" · "+(endInfo.laneNameKor||endInfo.laneName||""):"도착역 정보 없음"))+'</div>'}
+  const general=standardPathSummary(standard);
+  if(general)extra+='<div class="message" style="margin:10px 0"><b>일반 경로 참고</b><br>'+safe(general).replace(/\n/g,"<br>")+'</div>';
+  $("resultArea").insertAdjacentHTML("beforeend",extra);
+  if(paths.length)showMessage("막차 시간표 경로와 역별 시간표를 조회했습니다. 환승 승강장 이동 시간과 운행 공지를 확인하세요.","ok");
+  else if(general)showMessage("일반 경로는 확인했지만 막차 시간표 경로는 조회되지 않았습니다. 이 결과만으로 막차 탑승 가능하다고 판단하지 마세요.","error");
+  else showMessage(jobs[0].status==="rejected"?jobs[0].reason.message:"막차 경로가 없습니다. 역·요일·API 이용 권한을 확인해 주세요.","error");
+ }catch(e){$("tag").textContent="조회 실패";showMessage(e.message,"error")}
  finally{setBusy(false)}
 });
 </script>
