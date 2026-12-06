@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1020">
+<title>막차 타임 | 막차 계산기</title>
+<style>
+:root{color-scheme:dark;--bg:#090d19;--panel:#121a2c;--line:#25324b;--text:#f2f5ff;--muted:#9ba8c4;--mint:#76f0cf;--violet:#a89bff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#1a2850 0,transparent 45%),radial-gradient(ellipse at 95% 20%,#24204d 0,transparent 35%),var(--bg);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text);padding:28px 16px 40px}
+main{max-width:880px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:26px}.brand{font-weight:800;letter-spacing:-.04em;font-size:19px}.brand span{color:var(--mint)}.pill{border:1px solid #33405a;color:#c2cce1;border-radius:999px;padding:7px 12px;font-size:12px}
+.hero{margin:30px 0 22px}.eyebrow{color:var(--mint);font-size:12px;font-weight:800;letter-spacing:.15em;text-transform:uppercase}.hero h1{font-size:clamp(34px,7vw,58px);line-height:1.06;letter-spacing:-.06em;margin:12px 0}.hero p{color:var(--muted);line-height:1.7;margin:0;max-width:580px}
+.layout{display:grid;grid-template-columns:1.05fr .95fr;gap:16px}.card{background:linear-gradient(145deg,rgba(20,29,49,.96),rgba(13,19,34,.96));border:1px solid var(--line);border-radius:24px;padding:24px;box-shadow:0 20px 60px #0002}.card h2{font-size:17px;margin:0 0 20px;letter-spacing:-.02em}
+.field{margin:16px 0}.field label{display:block;font-size:13px;color:#c0cbe0;margin-bottom:8px}.field input{width:100%;border:1px solid #33415d;border-radius:12px;background:#0b1222;color:var(--text);font:inherit;padding:13px 14px;outline:none}.field input:focus{border-color:var(--mint);box-shadow:0 0 0 3px #76f0cf18}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hint{color:var(--muted);font-size:12px;line-height:1.6;margin:8px 0 0}
+button{border:0;border-radius:13px;background:linear-gradient(100deg,var(--mint),#a5f5d9);color:#071a19;font-weight:800;font-size:15px;padding:14px 18px;width:100%;cursor:pointer;margin-top:8px;transition:transform .15s,filter .15s}button:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.result{display:flex;flex-direction:column;min-height:100%}.result .overline{font-size:12px;color:var(--muted)}.time{font-size:clamp(38px,7vw,56px);font-weight:850;letter-spacing:-.06em;color:var(--mint);margin:10px 0 4px;line-height:1.1}.result-sub{font-size:14px;color:#c3cee2}.divider{height:1px;background:var(--line);margin:22px 0}.stats{display:grid;gap:14px}.stat{display:flex;justify-content:space-between;gap:12px;font-size:14px}.stat span:first-child{color:var(--muted)}.stat strong{font-weight:700;text-align:right}.status{margin-top:auto;padding:14px;border-radius:14px;background:#17243a;color:#d4e5f4;font-size:13px;line-height:1.6}.status.good{background:#102c2a;color:#9bf3d6}.status.warn{background:#35251c;color:#ffd1a0}
+.footer{color:#7886a4;font-size:12px;text-align:center;line-height:1.7;margin:22px 0 0}
+@media(max-width:700px){body{padding:20px 13px 30px}.layout{grid-template-columns:1fr}.card{padding:20px}.hero{margin:22px 0}.result{min-height:350px}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div class="brand">막차 <span>타임</span></div><div class="pill">LAST TRAIN PLANNER</div></header>
+<section class="hero"><div class="eyebrow">Late night, planned</div><h1>막차 놓치지 않게,<br>출발 시간을 계산해요.</h1><p>막차 시각과 역까지 걸리는 시간, 여유 시간을 입력하면 집에서 출발해야 할 마감 시각을 계산합니다.</p></section>
+<section class="layout">
+<div class="card">
+<h2>계산 조건</h2>
+<div class="field"><label for="train">막차 출발 시각</label><input id="train" type="time" value="23:48" required></div>
+<div class="row">
+<div class="field"><label for="walk">역까지 이동 (분)</label><input id="walk" type="number" min="0" max="600" value="15"></div>
+<div class="field"><label for="buffer">여유 시간 (분)</label><input id="buffer" type="number" min="0" max="180" value="10"></div>
+</div>
+<div class="field"><label for="now">현재 날짜와 시각</label><input id="now" type="datetime-local"></div>
+<p class="hint">여유 시간에는 역 입구 찾기, 개찰구 통과, 승강장 이동 등을 포함해 주세요.</p>
+<button id="calc">막차 출발 시간 계산</button>
+</div>
+<div class="card result" aria-live="polite">
+<div class="overline">집에서 출발해야 할 마감 시각</div><div class="time" id="deadline">22:--</div><div class="result-sub" id="dateLine">입력 조건에 따라 계산됩니다</div>
+<div class="divider"></div>
+<div class="stats">
+<div class="stat"><span>역 도착 목표</span><strong id="station">--:--</strong></div>
+<div class="stat"><span>이동 + 여유 시간</span><strong id="total">--분</strong></div>
+<div class="stat"><span>막차까지 남은 시간</span><strong id="remain">--</strong></div>
+</div>
+<div class="status" id="status">조건을 입력하고 계산 버튼을 눌러주세요.</div>
+</div>
+</section>
+<p class="footer">이 계산은 입력한 막차 시각을 기준으로 한 시간 계획용입니다.<br>실제 운행 시간과 환승 가능 여부는 교통기관의 공식 시간표에서 확인하세요.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function localInputValue(d){const pad=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())}
+function formatTime(d){return d.toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit",hour12:false})}
+function calculate(){
+ const train=$("train").value,walk=Number($("walk").value),buffer=Number($("buffer").value),nowValue=$("now").value;
+ if(!train||!nowValue||!Number.isFinite(walk)||!Number.isFinite(buffer)||walk<0||buffer<0){$("status").className="status warn";$("status").textContent="시각과 이동·여유 시간을 올바르게 입력해 주세요.";return}
+ const now=new Date(nowValue);const [h,m]=train.split(":").map(Number);
+ let last=new Date(now);last.setHours(h,m,0,0);
+ if(last<=now)last.setDate(last.getDate()+1);
+ const margin=walk+buffer,station=new Date(last.getTime()-buffer*60000),deadline=new Date(last.getTime()-margin*60000);
+ $("deadline").textContent=formatTime(deadline);$("station").textContent=formatTime(station);$("total").textContent=margin+"분";
+ $("dateLine").textContent=deadline.toLocaleDateString("ko-KR",{month:"long",day:"numeric",weekday:"short"})+" 출발 기준";
+ const diff=last-now,mins=Math.max(0,Math.floor(diff/60000)),hours=Math.floor(mins/60),remain=mins%60;
+ $("remain").textContent=hours>0?hours+"시간 "+remain+"분":remain+"분";
+ const until=deadline-now;
+ if(until<=0){$("status").className="status warn";$("status").textContent="계산된 출발 마감 시각이 지났어요. 다음 막차 또는 다른 이동 방법을 확인하세요."}
+ else if(until<30*60000){$("status").className="status warn";$("status").textContent="출발 마감까지 "+Math.floor(until/60000)+"분 남았어요. 지금 이동을 시작하고 실제 운행 정보를 확인하세요."}
+ else{$("status").className="status good";$("status").textContent="출발 마감까지 시간이 있습니다. 교통 상황과 역까지의 실제 이동 시간을 고려해 주세요."}
+}
+$("now").value=localInputValue(new Date());$("calc").addEventListener("click",calculate);calculate();
+</script>
+</body>
+</html>
